@@ -1,0 +1,14 @@
+/usr/lib64/libunwind.so is LLVM's libunwind. The header used with
+UNW_LOCAL_ONLY resolves to nongnu symbols that live in libunwind.so.8.
+--- a/build.rs
++++ b/build.rs
+@@ -14,7 +14,8 @@ fn main() {
+     println!("cargo:rustc-link-lib=udev");
+     println!("cargo:rustc-link-lib=keyutils");
+     println!("cargo:rustc-link-lib=aio");
+-    println!("cargo:rustc-link-lib=unwind");
++    // libunwind.so is LLVM. The nongnu library is libunwind.so.8.
++    println!("cargo:rustc-link-arg-bins=-l:libunwind.so.8");
+ 
+     // Export static symbols for dladdr() in tools-side prt_addr_symbol
+     println!("cargo:rustc-link-arg-bins=-rdynamic");

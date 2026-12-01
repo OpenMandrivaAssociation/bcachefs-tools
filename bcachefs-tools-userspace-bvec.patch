@@ -1,0 +1,59 @@
+Userspace builds use the bundled struct bvec_iter, which still names the
+cursor bi_bvec_done. The 7.3 kernel renamed that field to bi_offset, and
+these files follow LINUX_VERSION_CODE, so a userspace build on kernel 7.3
+or newer looks up a member the bundled header does not have. Keep the
+bundled name outside the kernel; the in-kernel module still follows the
+host kernel.
+--- a/fs/data/read.c
++++ b/fs/data/read.c
+@@ -1151,7 +1151,7 @@ static void bch2_read_endio(struct bio *bio)
+ 	if (rbio->bounce) {
+ 		rbio->bio.bi_iter.bi_size	= rbio->pick.crc.compressed_size << 9;
+ 		rbio->bio.bi_iter.bi_idx	= 0;
+-#if LINUX_VERSION_CODE < KERNEL_VERSION(7, 3, 0)
++#if !defined(__KERNEL__) || LINUX_VERSION_CODE < KERNEL_VERSION(7, 3, 0)
+ 		rbio->bio.bi_iter.bi_bvec_done	= 0;
+ #else
+ 		rbio->bio.bi_iter.bi_offset	= 0;
+--- a/fs/util/util.c
++++ b/fs/util/util.c
+@@ -1031,7 +1031,7 @@ void bch2_bio_to_text(struct printbuf *out, struct bio *bio)
+ 	prt_printf(out, "bi_iter.bi_sector\t%llu\n",	(u64) bio->bi_iter.bi_sector);
+ 	prt_printf(out, "bi_iter.bi_size\t%u\n",	bio->bi_iter.bi_size);
+ 	prt_printf(out, "bi_iter.bi_idx\t%u\n",		bio->bi_iter.bi_idx);
+-#if LINUX_VERSION_CODE < KERNEL_VERSION(7, 3, 0)
++#if !defined(__KERNEL__) || LINUX_VERSION_CODE < KERNEL_VERSION(7, 3, 0)
+ 	prt_printf(out, "bi_iter.bi_bvec_done\t%u\n",	bio->bi_iter.bi_bvec_done);
+ #else
+ 	prt_printf(out, "bi_iter.bi_offset\t%u\n",	bio->bi_iter.bi_offset);
+--- a/fs/vendor/bio_iov_iter.c
++++ b/fs/vendor/bio_iov_iter.c
+@@ -167,7 +167,7 @@ static void bch2_bio_iov_bvec_set(struct bio *bio, const struct iov_iter *iter)
+ 
+ 	bio->bi_vcnt = iter->nr_segs;
+ 	bio->bi_io_vec = (struct bio_vec *)iter->bvec;
+-#if LINUX_VERSION_CODE < KERNEL_VERSION(7, 3, 0)
++#if !defined(__KERNEL__) || LINUX_VERSION_CODE < KERNEL_VERSION(7, 3, 0)
+ 	bio->bi_iter.bi_bvec_done = iter->iov_offset;
+ #else
+ 	bio->bi_iter.bi_offset = iter->iov_offset;
+--- a/fs/vfs/buffered.c
++++ b/fs/vfs/buffered.c
+@@ -74,7 +74,7 @@ static void readpage_bio_drop_unissued(struct bch_read_bio *rbio)
+ 	struct bvec_iter iter;
+ 	struct folio_vec fv;
+ 	unsigned keep = bio->bi_iter.bi_idx;
+-#if LINUX_VERSION_CODE < KERNEL_VERSION(7, 3, 0)
++#if !defined(__KERNEL__) || LINUX_VERSION_CODE < KERNEL_VERSION(7, 3, 0)
+ 	bool partial = bio->bi_iter.bi_bvec_done != 0;
+ #else
+ 	bool partial = bio->bi_iter.bi_offset != 0;
+@@ -83,7 +83,7 @@ static void readpage_bio_drop_unissued(struct bch_read_bio *rbio)
+ 	if (partial) {
+ 		struct folio *folio = page_folio(bio->bi_io_vec[keep].bv_page);
+ 
+-#if LINUX_VERSION_CODE < KERNEL_VERSION(7, 3, 0)
++#if !defined(__KERNEL__) || LINUX_VERSION_CODE < KERNEL_VERSION(7, 3, 0)
+ 		bch2_folio(folio)->partially_uptodate = bio->bi_iter.bi_bvec_done >> 9;
+ #else
+ 		bch2_folio(folio)->partially_uptodate = bio->bi_iter.bi_offset >> 9;
