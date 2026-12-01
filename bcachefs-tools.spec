@@ -19,6 +19,7 @@ License: GPL-2.0
 Group: System
 BuildRequires: cargo
 BuildRequires: rust
+BuildRequires: make
 BuildRequires: clang-devel
 BuildRequires: pkgconfig(blkid)
 BuildRequires: pkgconfig(uuid)
