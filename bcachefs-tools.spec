@@ -21,6 +21,7 @@ BuildRequires: cargo
 BuildRequires: rust
 BuildRequires: make
 BuildRequires: clang-devel
+BuildRequires: rust-bindgen-cli
 BuildRequires: pkgconfig(blkid)
 BuildRequires: pkgconfig(uuid)
 BuildRequires: pkgconfig(liburcu)
